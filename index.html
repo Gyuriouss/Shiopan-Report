@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shiopan & มันม่วง</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700&family=DM+Serif+Display:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --cream: #FAF6F0; --warm: #FDF9F4; --ink: #1A1208; --ink-soft: #3D2F1A;
+  --ink-muted: #7A6550; --shiopan: #C8773A; --shiopan-light: #F4DFC8;
+  --purple: #7B5EA7; --purple-light: #E8DFEF; --green: #3A8C5C;
+  --green-light: #D4EDE1; --border: #E8DDD0; --border-dk: #C8B89A;
+  --shadow: rgba(26,18,8,0.08);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Noto Sans Thai', sans-serif; background: var(--cream); color: var(--ink); min-height: 100vh; }
+.app { max-width: 1100px; margin: 0 auto; padding: 28px 16px 60px; }
+
+/* URL BAR - always visible */
+.url-bar {
+  background: var(--warm); border: 1.5px solid var(--border-dk);
+  border-radius: 12px; padding: 14px 16px; margin-bottom: 20px;
+  display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+}
+.url-bar .url-label {
+  font-size: 0.7rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.06em; color: var(--ink-muted); white-space: nowrap;
+  display: flex; align-items: center; gap: 5px;
+}
+.url-bar input {
+  font-family: 'JetBrains Mono', monospace; font-size: 0.75rem;
+  padding: 7px 10px; border: 1.5px solid var(--border-dk); border-radius: 7px;
+  background: var(--cream); color: var(--ink); outline: none;
+  flex: 1; min-width: 200px;
+}
+.url-bar input:focus { border-color: var(--shiopan); box-shadow: 0 0 0 3px var(--shiopan-light); }
+.url-status { font-size: 0.7rem; padding: 3px 10px; border-radius: 20px; font-weight: 600; white-space: nowrap; }
+.url-status.connected { background: var(--green-light); color: var(--green); }
+.url-status.disconnected { background: #FDECEA; color: #c0392b; }
+
+/* LOADING OVERLAY */
+.loading-bar {
+  position: fixed; top: 0; left: 0; right: 0; height: 3px;
+  background: var(--shiopan); z-index: 9999;
+  transform: scaleX(0); transform-origin: left;
+  transition: transform 0.3s ease; display: none;
+}
+.loading-bar.active { display: block; animation: loadBar 1.2s ease infinite; }
+@keyframes loadBar { 0%{transform:scaleX(0)} 50%{transform:scaleX(0.7)} 100%{transform:scaleX(1)} }
+
+.toast {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px);
+  background: var(--ink); color: var(--cream); padding: 10px 20px; border-radius: 24px;
+  font-size: 0.82rem; font-weight: 500; z-index: 9998; transition: transform 0.25s ease;
+  white-space: nowrap;
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+.toast.error { background: #c0392b; }
+
+/* HEADER */
+header { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 28px; padding-bottom: 20px; border-bottom: 1.5px solid var(--border-dk); flex-wrap: wrap; gap: 14px; }
+.brand h1 { font-family: 'DM Serif Display', serif; font-size: 2.2rem; line-height: 1; letter-spacing: -0.02em; }
+.brand h1 .s { color: var(--shiopan); }
+.brand h1 .p { color: var(--purple); }
+.brand p { font-size: 0.75rem; color: var(--ink-muted); margin-top: 5px; text-transform: uppercase; letter-spacing: 0.05em; }
+.hd-stats { display: flex; gap: 20px; }
+.hd-stat { text-align: right; }
+.hd-stat .lbl { font-size: 0.65rem; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.hd-stat .val { font-family: 'JetBrains Mono', monospace; font-size: 1.05rem; font-weight: 500; }
+.hd-stat .val.g { color: var(--green); }
+
+/* CONTROLS */
+.controls { display: flex; gap: 10px; align-items: flex-end; margin-bottom: 22px; flex-wrap: wrap; }
+.cg { display: flex; flex-direction: column; gap: 4px; }
+.cg label { font-size: 0.67rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-muted); font-weight: 600; }
+input[type="date"], select { font-family: 'Noto Sans Thai', sans-serif; font-size: 0.84rem; padding: 8px 10px; border: 1.5px solid var(--border-dk); border-radius: 8px; background: var(--warm); color: var(--ink); outline: none; cursor: pointer; transition: border-color 0.2s, box-shadow 0.2s; }
+input[type="date"]:focus, select:focus { border-color: var(--shiopan); box-shadow: 0 0 0 3px var(--shiopan-light); }
+.btn { font-family: 'Noto Sans Thai', sans-serif; font-size: 0.82rem; font-weight: 600; padding: 9px 16px; border-radius: 8px; border: none; cursor: pointer; transition: all 0.18s; }
+.btn-outline { background: transparent; color: var(--ink-soft); border: 1.5px solid var(--border-dk); }
+.btn-outline:hover { border-color: var(--ink-soft); background: var(--border); }
+.btn-dark { background: var(--ink); color: var(--cream); }
+.btn-dark:hover { background: var(--shiopan); }
+.btn-orange { background: var(--shiopan); color: #fff; }
+.btn-orange:hover { background: #d98540; transform: translateY(-1px); }
+.btn-sm { padding: 7px 12px; font-size: 0.78rem; }
+.btn-refresh { display: flex; align-items: center; gap: 5px; }
+
+/* FORM */
+.form-card { background: var(--warm); border: 1.5px solid var(--border-dk); border-radius: 14px; padding: 22px; margin-bottom: 24px; box-shadow: 0 2px 12px var(--shadow); animation: slideDown 0.22s ease; }
+@keyframes slideDown { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:translateY(0); } }
+.form-card h3 { font-family: 'DM Serif Display', serif; font-size: 1.05rem; margin-bottom: 16px; color: var(--ink-soft); }
+.fgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px,1fr)); gap: 11px; margin-bottom: 14px; }
+.ff { display: flex; flex-direction: column; gap: 4px; }
+.ff label { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-muted); font-weight: 600; }
+.ff input[type="number"], .ff input[type="date"], .ff select { width: 100%; font-family: 'Noto Sans Thai', sans-serif; font-size: 0.87rem; padding: 9px 11px; border: 1.5px solid var(--border-dk); border-radius: 8px; background: var(--warm); color: var(--ink); outline: none; transition: border-color 0.2s, box-shadow 0.2s; }
+.ff input:focus { border-color: var(--shiopan); box-shadow: 0 0 0 3px var(--shiopan-light); }
+.computed { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px,1fr)); gap: 10px; padding: 13px; margin-bottom: 14px; background: var(--cream); border-radius: 8px; border: 1px dashed var(--border-dk); }
+.ci { display: flex; flex-direction: column; gap: 3px; }
+.ci .cl { font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-muted); font-weight: 600; }
+.ci .cv { font-family: 'JetBrains Mono', monospace; font-size: 0.92rem; font-weight: 500; color: var(--ink); }
+.ci.profit .cv { color: var(--green); }
+.ci.loss .cv { color: #c0392b; }
+.form-actions { display: flex; gap: 8px; justify-content: flex-end; }
+
+/* SUMMARY */
+.summary { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px,1fr)); gap: 12px; margin-bottom: 24px; }
+.sc { background: var(--warm); border: 1.5px solid var(--border-dk); border-radius: 12px; padding: 15px 16px; position: relative; overflow: hidden; }
+.sc::after { content:''; position:absolute; top:0; left:0; right:0; height:3px; }
+.sc.shiopan::after { background: var(--shiopan); }
+.sc.purple::after { background: var(--purple); }
+.sc.total::after { background: var(--green); }
+.sc.cost::after { background: var(--ink-muted); }
+.sc .sl { font-size: 0.63rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--ink-muted); font-weight: 600; margin-bottom: 5px; }
+.sc .sv { font-family: 'JetBrains Mono', monospace; font-size: 1.1rem; font-weight: 500; }
+.sc .ss { font-size: 0.68rem; color: var(--ink-muted); margin-top: 3px; }
+
+/* SECTION HEADER */
+.sec-hd { display: flex; align-items: center; margin-bottom: 12px; gap: 10px; flex-wrap: wrap; }
+.sec-title { font-family: 'DM Serif Display', serif; font-size: 1.1rem; color: var(--ink-soft); }
+.badge { font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; background: var(--border); color: var(--ink-muted); padding: 2px 8px; border-radius: 20px; }
+
+/* TABLE */
+.tw { overflow-x: auto; border-radius: 12px; border: 1.5px solid var(--border-dk); box-shadow: 0 2px 14px var(--shadow); -webkit-overflow-scrolling: touch; }
+table { width: 100%; border-collapse: collapse; background: var(--warm); font-size: 0.78rem; }
+thead tr { background: var(--ink); }
+thead th { font-size: 0.58rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--cream); font-weight: 600; padding: 10px 8px; text-align: right; white-space: nowrap; }
+thead th.th-act { width: 60px; text-align: center; }
+thead th.th-l { text-align: left; }
+tbody tr { border-bottom: 1px solid var(--border); transition: background 0.13s; }
+tbody tr:last-child { border-bottom: none; }
+tbody tr:hover { background: var(--cream); }
+tbody td { padding: 9px 8px; color: var(--ink-soft); text-align: right; white-space: nowrap; }
+tbody td.td-l { text-align: left; }
+td.dc { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--ink-muted); }
+td.pc { font-weight: 600; }
+td.pc.shiopan { color: var(--shiopan); }
+td.pc.purple { color: var(--purple); }
+.tbadge { display: inline-flex; align-items: center; font-size: 0.64rem; font-weight: 600; padding: 2px 7px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.03em; }
+.tbadge.sell { background: var(--green-light); color: var(--green); }
+.tbadge.buy { background: var(--shiopan-light); color: var(--shiopan); }
+.tbadge.eat { background: var(--purple-light); color: var(--purple); }
+td.mono { font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; }
+td.prc { font-family: 'JetBrains Mono', monospace; font-size: 0.76rem; font-weight: 600; }
+td.prc.pos { color: var(--green); }
+td.prc.neg { color: #c0392b; }
+td.prc.zero { color: var(--ink-muted); }
+td.td-act { text-align: center; padding: 6px 4px; }
+.act-btns { display: flex; gap: 2px; justify-content: center; align-items: center; }
+.ibtn { background: none; border: none; cursor: pointer; font-size: 1rem; width: 28px; height: 28px; border-radius: 6px; transition: all 0.13s; display: flex; align-items: center; justify-content: center; }
+.ibtn.edit { color: var(--ink-muted); }
+.ibtn.edit:active, .ibtn.edit:hover { color: var(--shiopan); background: var(--shiopan-light); }
+.ibtn.del { color: var(--border-dk); }
+.ibtn.del:active, .ibtn.del:hover { color: #c0392b; background: #fdecea; }
+.ibtn:disabled { opacity: 0.4; cursor: not-allowed; }
+tfoot tr { background: var(--ink); }
+tfoot td { padding: 10px 8px; color: var(--cream); font-weight: 600; text-align: right; white-space: nowrap; font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; }
+tfoot td.tl { font-family: 'Noto Sans Thai', sans-serif; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.07em; color: rgba(250,246,240,0.55); text-align: left; }
+tfoot td.tg { color: #7ae8a8; }
+.empty { text-align: center; padding: 52px 20px; color: var(--ink-muted); }
+.empty .ei { font-size: 2.2rem; margin-bottom: 10px; }
+.empty p { font-size: 0.86rem; }
+
+/* MODAL */
+.overlay { display: none; position: fixed; inset: 0; background: rgba(26,18,8,0.5); backdrop-filter: blur(3px); z-index: 1000; align-items: center; justify-content: center; padding: 20px; }
+.overlay.open { display: flex; }
+.modal { background: var(--warm); border: 1.5px solid var(--border-dk); border-radius: 16px; padding: 26px; width: 100%; max-width: 480px; box-shadow: 0 20px 60px rgba(26,18,8,0.22); animation: mIn 0.2s ease; }
+@keyframes mIn { from { opacity:0; transform:scale(0.96) translateY(6px); } to { opacity:1; transform:scale(1) translateY(0); } }
+.modal h3 { font-family: 'DM Serif Display', serif; font-size: 1.1rem; margin-bottom: 18px; color: var(--ink-soft); }
+.mgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; margin-bottom: 12px; }
+.mcomputed { display: grid; grid-template-columns: repeat(4,1fr); gap: 9px; padding: 11px; background: var(--cream); border-radius: 8px; border: 1px dashed var(--border-dk); margin-bottom: 14px; }
+.mcomputed .ci .cl { font-size: 0.58rem; }
+.mcomputed .ci .cv { font-size: 0.82rem; }
+</style>
+</head>
+<body>
+<div class="loading-bar" id="loading-bar"></div>
+<div class="toast" id="toast"></div>
+
+<div class="app">
+
+<!-- URL BAR - always visible -->
+<div class="url-bar">
+  <div class="url-label">⚙️ Apps Script URL</div>
+  <input type="text" id="api-url-input" placeholder="https://script.google.com/macros/s/xxxxxxxx/exec">
+  <button class="btn btn-dark btn-sm" id="btn-save-url">บันทึก</button>
+  <span class="url-status disconnected" id="url-status">ยังไม่เชื่อมต่อ</span>
+</div>
+
+<header>
+  <div class="brand">
+    <h1><span class="s">Shiopan</span> & <span class="p">มันม่วง</span></h1>
+    <p>บันทึกรายการซื้อ · ขาย · กินเอง</p>
+  </div>
+  <div class="hd-stats">
+    <div class="hd-stat"><div class="lbl">รายได้รวม</div><div class="val" id="hd-rev">฿0.00</div></div>
+    <div class="hd-stat"><div class="lbl">กำไรสุทธิ</div><div class="val g" id="hd-profit">฿0.00</div></div>
+  </div>
+</header>
+
+<div class="controls">
+  <div class="cg"><label>จาก</label><input type="date" id="f-from"></div>
+  <div class="cg"><label>ถึง</label><input type="date" id="f-to"></div>
+  <div class="cg">
+    <label>ประเภท</label>
+    <select id="f-type">
+      <option value="">ทั้งหมด</option><option value="sell">ขาย</option>
+      <option value="buy">ซื้อมา</option><option value="eat">กินเอง</option>
+    </select>
+  </div>
+  <div class="cg">
+    <label>สินค้า</label>
+    <select id="f-prod">
+      <option value="">ทั้งหมด</option><option value="shiopan">Shiopan</option><option value="purple">มันม่วง</option>
+    </select>
+  </div>
+  <button class="btn btn-outline" id="btn-reset">รีเซ็ต</button>
+  <button class="btn btn-outline btn-sm btn-refresh" id="btn-refresh">↻ รีเฟรช</button>
+  <button class="btn btn-orange" id="btn-add">+ เพิ่มรายการ</button>
+</div>
+
+<div class="form-card" id="add-form" style="display:none">
+  <h3>บันทึกรายการใหม่</h3>
+  <div class="fgrid">
+    <div class="ff"><label>วันที่</label><input type="date" id="a-date"></div>
+    <div class="ff">
+      <label>สินค้า</label>
+      <select id="a-prod"><option value="shiopan">Shiopan</option><option value="purple">มันม่วง</option></select>
+    </div>
+    <div class="ff">
+      <label>ประเภท</label>
+      <select id="a-type"><option value="sell">ขาย</option><option value="buy">ซื้อมา</option><option value="eat">กินเอง</option></select>
+    </div>
+    <div class="ff"><label>ต้นทุน/ชิ้น (฿)</label><input type="number" id="a-cost" placeholder="0.00" min="0" step="0.5"></div>
+    <div class="ff"><label>จำนวน (ชิ้น)</label><input type="number" id="a-qty" placeholder="0" min="1" step="1"></div>
+    <div class="ff" id="a-sell-wrap" style="display:none"><label>ราคาขาย/ชิ้น (฿)</label><input type="number" id="a-sell" placeholder="0.00" min="0" step="0.5"></div>
+  </div>
+  <div class="computed">
+    <div class="ci"><span class="cl">ต้นทุนรวม</span><span class="cv" id="a-c-total">฿0.00</span></div>
+    <div class="ci"><span class="cl">บาท / 2</span><span class="cv" id="a-c-half">฿0.00</span></div>
+    <div class="ci"><span class="cl">ราคาขายรวม</span><span class="cv" id="a-c-rev">—</span></div>
+    <div class="ci" id="a-c-pw"><span class="cl">กำไร</span><span class="cv" id="a-c-profit">—</span></div>
+  </div>
+  <div class="form-actions">
+    <button class="btn btn-outline" id="btn-cancel-add">ยกเลิก</button>
+    <button class="btn btn-dark" id="btn-save-add">บันทึก</button>
+  </div>
+</div>
+
+<div class="summary" id="summary"></div>
+
+<div class="sec-hd">
+  <div class="sec-title">รายการทั้งหมด</div>
+  <span class="badge" id="row-count">0 รายการ</span>
+</div>
+<div class="tw">
+  <table>
+    <thead>
+      <tr>
+        <th class="th-act"></th>
+        <th class="th-l">วันที่</th><th class="th-l">สินค้า</th><th class="th-l">ประเภท</th>
+        <th>ต้นทุน/ชิ้น</th><th>จำนวน</th><th>บาท</th>
+        <th>บาท/2</th><th>ราคาขาย</th><th>กำไร</th>
+      </tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+    <tfoot id="tfoot"></tfoot>
+  </table>
+</div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="overlay" id="edit-overlay">
+  <div class="modal">
+    <h3>✏️ แก้ไขรายการ</h3>
+    <input type="hidden" id="e-id">
+    <div class="mgrid">
+      <div class="ff"><label>วันที่</label><input type="date" id="e-date"></div>
+      <div class="ff">
+        <label>สินค้า</label>
+        <select id="e-prod"><option value="shiopan">Shiopan</option><option value="purple">มันม่วง</option></select>
+      </div>
+      <div class="ff">
+        <label>ประเภท</label>
+        <select id="e-type"><option value="sell">ขาย</option><option value="buy">ซื้อมา</option><option value="eat">กินเอง</option></select>
+      </div>
+      <div class="ff"><label>ต้นทุน/ชิ้น (฿)</label><input type="number" id="e-cost" placeholder="0.00" min="0" step="0.5"></div>
+      <div class="ff"><label>จำนวน (ชิ้น)</label><input type="number" id="e-qty" placeholder="0" min="1" step="1"></div>
+      <div class="ff" id="e-sell-wrap"><label>ราคาขาย/ชิ้น (฿)</label><input type="number" id="e-sell" placeholder="0.00" min="0" step="0.5"></div>
+    </div>
+    <div class="mcomputed">
+      <div class="ci"><span class="cl">ต้นทุนรวม</span><span class="cv" id="e-c-total">฿0.00</span></div>
+      <div class="ci"><span class="cl">บาท / 2</span><span class="cv" id="e-c-half">฿0.00</span></div>
+      <div class="ci"><span class="cl">ราคาขายรวม</span><span class="cv" id="e-c-rev">—</span></div>
+      <div class="ci" id="e-c-pw"><span class="cl">กำไร</span><span class="cv" id="e-c-profit">—</span></div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-outline" id="btn-cancel-edit">ยกเลิก</button>
+      <button class="btn btn-dark" id="btn-save-edit">บันทึก</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var API_URL = localStorage.getItem('sp_api_url') || '';
+  var entries = [];
+
+  function g(id) { return document.getElementById(id); }
+  function pad(n) { return String(n).padStart(2,'0'); }
+  function todayStr() { var d=new Date(); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+  function fmt(n) { if(n===null||n===undefined||isNaN(n)) return '—'; return '฿'+Number(n).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+  function fmtN(n) { if(n===null||n===undefined||isNaN(n)) return '—'; return Number(n).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+  function calcVals(cost,qty,sell,type) { var t=cost*qty,h=t/2,rev=(type==='sell')?sell*qty:null,pr=(type==='sell')?rev-t:null; return{total:t,half:h,revenue:rev,profit:pr}; }
+
+  // ── TOAST ──
+  var toastTimer;
+  function showToast(msg, isError) {
+    var el = g('toast');
+    el.textContent = msg;
+    el.className = 'toast show' + (isError ? ' error' : '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.className = 'toast'; }, 2500);
+  }
+
+  // ── LOADING ──
+  function setLoading(on) {
+    g('loading-bar').className = on ? 'loading-bar active' : 'loading-bar';
+  }
+
+  // ── URL BAR ──
+  function updateURLBar() {
+    var input = g('api-url-input');
+    var status = g('url-status');
+    if (API_URL) {
+      input.value = API_URL;
+      status.textContent = 'เชื่อมต่อแล้ว ✓';
+      status.className = 'url-status connected';
+    } else {
+      input.value = '';
+      status.textContent = 'ยังไม่เชื่อมต่อ';
+      status.className = 'url-status disconnected';
+    }
+  }
+
+  g('btn-save-url').onclick = function() {
+    var val = g('api-url-input').value.trim();
+    if (!val || !val.startsWith('https://')) {
+      showToast('URL ไม่ถูกต้อง — ต้องขึ้นต้นด้วย https://', true); return;
+    }
+    API_URL = val;
+    try { localStorage.setItem('sp_api_url', API_URL); } catch(e) {}
+    updateURLBar();
+    loadData();
+  };
+
+  // ── API CALLS via JSONP (bypasses CORS completely) ──
+  var _cbCount = 0;
+
+  function apiCall(params, onSuccess, onError) {
+    if (!API_URL) { showToast('กรุณาตั้งค่า URL ก่อน', true); return; }
+    setLoading(true);
+
+    var cbName = '__sp_cb_' + (++_cbCount);
+    params.callback = cbName;
+
+    var qs = Object.keys(params).map(function(k) {
+      return encodeURIComponent(k) + '=' + encodeURIComponent(params[k]);
+    }).join('&');
+
+    var timer = setTimeout(function() {
+      setLoading(false);
+      delete window[cbName];
+      if (script.parentNode) script.parentNode.removeChild(script);
+      showToast('หมดเวลา — ตรวจสอบ URL หรือ Deploy ใหม่', true);
+      if (onError) onError();
+    }, 10000);
+
+    window[cbName] = function(data) {
+      clearTimeout(timer);
+      setLoading(false);
+      delete window[cbName];
+      if (script.parentNode) script.parentNode.removeChild(script);
+      if (data.status === 'ok') { if (onSuccess) onSuccess(data); }
+      else { showToast('Error: ' + data.message, true); if (onError) onError(); }
+    };
+
+    var script = document.createElement('script');
+    script.src = API_URL + '?' + qs;
+    script.onerror = function() {
+      clearTimeout(timer);
+      setLoading(false);
+      delete window[cbName];
+      showToast('เชื่อมต่อไม่ได้ — ตรวจสอบ URL', true);
+      if (onError) onError();
+    };
+    document.head.appendChild(script);
+  }
+
+  function loadData() {
+    apiCall({ action: 'list' }, function(data) {
+      entries = data.data || [];
+      entries.sort(function(a,b){ return String(b.date).localeCompare(String(a.date)); });
+      render();
+      showToast('โหลดข้อมูลแล้ว (' + entries.length + ' รายการ)');
+    });
+  }
+
+  // ── PREVIEW CALC ──
+  function updatePreview(p) {
+    var cost=parseFloat(g(p+'cost').value)||0, qty=parseFloat(g(p+'qty').value)||0;
+    var sell=parseFloat(g(p+'sell').value)||0, type=g(p+'type').value;
+    var r=calcVals(cost,qty,sell,type);
+    g(p+'c-total').textContent=fmt(r.total); g(p+'c-half').textContent=fmt(r.half);
+    g(p+'c-rev').textContent=r.revenue!==null?fmt(r.revenue):'—';
+    var pw=g(p+'c-pw'),pv=g(p+'c-profit');
+    if(r.profit!==null){pv.textContent=fmt(r.profit);pw.className='ci '+(r.profit>=0?'profit':'loss');}
+    else{pv.textContent='—';pw.className='ci';}
+  }
+
+  function toggleSell(p) {
+    g(p+'sell-wrap').style.display=g(p+'type').value==='sell'?'flex':'none';
+    updatePreview(p);
+  }
+
+  // ── ADD FORM ──
+  function openAdd() {
+    g('a-date').value=todayStr(); g('a-prod').value='shiopan'; g('a-type').value='sell';
+    g('a-cost').value=''; g('a-qty').value=''; g('a-sell').value='';
+    toggleSell('a-'); g('add-form').style.display='block';
+  }
+  function closeAdd() { g('add-form').style.display='none'; }
+
+  function saveAdd() {
+    var date=g('a-date').value, prod=g('a-prod').value, type=g('a-type').value;
+    var cost=parseFloat(g('a-cost').value), qty=parseFloat(g('a-qty').value);
+    var sell=type==='sell'?parseFloat(g('a-sell').value):null;
+    if(!date||isNaN(cost)||isNaN(qty)||cost<0||qty<=0){showToast('กรอกข้อมูลให้ครบ',true);return;}
+    if(type==='sell'&&(sell===null||isNaN(sell)||sell<0)){showToast('ระบุราคาขาย/ชิ้น',true);return;}
+    var r=calcVals(cost,qty,sell||0,type);
+    var entry={id:Date.now(),date:date,prod:prod,type:type,cost:cost,qty:qty,sell:sell,total:r.total,half:r.half,revenue:r.revenue,profit:r.profit};
+    g('btn-save-add').disabled=true;
+    apiCall({ action: 'add', data: JSON.stringify(entry) }, function(){
+      entries.push(entry);
+      entries.sort(function(a,b){return String(b.date).localeCompare(String(a.date));});
+      closeAdd(); render(); showToast('เพิ่มรายการแล้ว ✓');
+      g('btn-save-add').disabled=false;
+    }, function(){ g('btn-save-add').disabled=false; });
+  }
+
+  // ── EDIT ──
+  function openEdit(id) {
+    var e=null;
+    for(var i=0;i<entries.length;i++){if(String(entries[i].id)===String(id)){e=entries[i];break;}}
+    if(!e)return;
+    g('e-id').value=id; g('e-date').value=e.date; g('e-prod').value=e.prod;
+    g('e-type').value=e.type; g('e-cost').value=e.cost; g('e-qty').value=e.qty;
+    g('e-sell').value=e.sell!==null?e.sell:'';
+    toggleSell('e-'); g('edit-overlay').classList.add('open');
+  }
+  function closeEdit() { g('edit-overlay').classList.remove('open'); }
+
+  function saveEdit() {
+    var id=g('e-id').value, date=g('e-date').value, prod=g('e-prod').value, type=g('e-type').value;
+    var cost=parseFloat(g('e-cost').value), qty=parseFloat(g('e-qty').value);
+    var sell=type==='sell'?parseFloat(g('e-sell').value):null;
+    if(!date||isNaN(cost)||isNaN(qty)||cost<0||qty<=0){showToast('กรอกข้อมูลให้ครบ',true);return;}
+    if(type==='sell'&&(sell===null||isNaN(sell)||sell<0)){showToast('ระบุราคาขาย/ชิ้น',true);return;}
+    var r=calcVals(cost,qty,sell||0,type);
+    var updated={id:parseInt(id),date:date,prod:prod,type:type,cost:cost,qty:qty,sell:sell,total:r.total,half:r.half,revenue:r.revenue,profit:r.profit};
+    g('btn-save-edit').disabled=true;
+    apiCall({ action: 'update', data: JSON.stringify(updated) }, function(){
+      for(var i=0;i<entries.length;i++){if(String(entries[i].id)===String(id)){entries[i]=updated;break;}}
+      entries.sort(function(a,b){return String(b.date).localeCompare(String(a.date));});
+      closeEdit(); render(); showToast('แก้ไขแล้ว ✓');
+      g('btn-save-edit').disabled=false;
+    }, function(){ g('btn-save-edit').disabled=false; });
+  }
+
+  // ── DELETE ──
+  function delEntry(id) {
+    if(!confirm('ลบรายการนี้?'))return;
+    apiCall({ action: 'delete', id: id }, function(){
+      entries=entries.filter(function(e){return String(e.id)!==String(id);});
+      render(); showToast('ลบแล้ว');
+    });
+  }
+
+  // ── FILTER ──
+  function getFiltered() {
+    var from=g('f-from').value,to=g('f-to').value,type=g('f-type').value,prod=g('f-prod').value;
+    return entries.filter(function(e){
+      if(from&&e.date<from)return false; if(to&&e.date>to)return false;
+      if(type&&e.type!==type)return false; if(prod&&e.prod!==prod)return false;
+      return true;
+    });
+  }
+
+  // ── RENDER ──
+  function render() {
+    var data=getFiltered();
+    renderTable(data); renderSummary(data); renderHeader();
+  }
+
+  function renderTable(data) {
+    g('row-count').textContent=data.length+' รายการ';
+    var tbody=g('tbody'),tfoot=g('tfoot');
+    var TL={sell:'ขาย',buy:'ซื้อมา',eat:'กินเอง'};
+    var PL={shiopan:'Shiopan',purple:'มันม่วง'};
+    if(data.length===0){
+      tbody.innerHTML='<tr><td colspan="10"><div class="empty"><div class="ei">🍞</div><p>ยังไม่มีรายการ</p></div></td></tr>';
+      tfoot.innerHTML='';return;
+    }
+    var rows='';
+    for(var i=0;i<data.length;i++){
+      var e=data[i],pc=e.profit===null?'zero':e.profit>=0?'pos':'neg';
+      rows+='<tr>'
+        +'<td class="td-act"><div class="act-btns">'
+        +'<button class="ibtn edit" data-id="'+e.id+'">✏️</button>'
+        +'<button class="ibtn del" data-id="'+e.id+'">✕</button>'
+        +'</div></td>'
+        +'<td class="dc td-l">'+e.date+'</td>'
+        +'<td class="pc td-l '+e.prod+'">'+PL[e.prod]+'</td>'
+        +'<td class="td-l"><span class="tbadge '+e.type+'">'+TL[e.type]+'</span></td>'
+        +'<td class="mono">'+fmtN(e.cost)+'</td>'
+        +'<td class="mono">'+e.qty+'</td>'
+        +'<td class="mono">'+fmtN(e.total)+'</td>'
+        +'<td class="mono">'+fmtN(e.half)+'</td>'
+        +'<td class="mono">'+(e.revenue!==null?fmtN(e.revenue):'—')+'</td>'
+        +'<td class="prc '+pc+'">'+(e.profit!==null?fmtN(e.profit):'—')+'</td>'
+        +'</tr>';
+    }
+    tbody.innerHTML=rows;
+    tbody.onclick=function(ev){
+      var btn=ev.target.closest('button'); if(!btn)return;
+      var id=btn.getAttribute('data-id');
+      if(btn.classList.contains('edit'))openEdit(id);
+      if(btn.classList.contains('del'))delEntry(id);
+    };
+    var tot={qty:0,total:0,half:0,revenue:0,profit:0},hasRev=false,hasPr=false;
+    for(var j=0;j<data.length;j++){
+      var d=data[j]; tot.qty+=d.qty;tot.total+=d.total;tot.half+=d.half;
+      if(d.revenue!==null){tot.revenue+=d.revenue;hasRev=true;}
+      if(d.profit!==null){tot.profit+=d.profit;hasPr=true;}
+    }
+    tfoot.innerHTML='<tr><td></td><td class="tl" colspan="3">รวมทั้งหมด</td><td></td>'
+      +'<td>'+tot.qty+'</td><td>'+fmtN(tot.total)+'</td><td>'+fmtN(tot.half)+'</td>'
+      +'<td>'+(hasRev?fmtN(tot.revenue):'—')+'</td>'
+      +'<td class="'+(hasPr&&tot.profit>=0?'tg':'')+'">'+(hasPr?fmtN(tot.profit):'—')+'</td>'
+      +'</tr>';
+  }
+
+  function renderSummary(data) {
+    function grp(arr){var s=0,r=0,p=0,c=0;for(var i=0;i<arr.length;i++){c+=arr[i].total;if(arr[i].type==='sell'){s+=arr[i].qty;r+=arr[i].revenue||0;p+=arr[i].profit||0;}}return{sell:s,revenue:r,profit:p,cost:c};}
+    var sp=data.filter(function(e){return e.prod==='shiopan';}),pm=data.filter(function(e){return e.prod==='purple';});
+    var spG=grp(sp),pmG=grp(pm),tR=spG.revenue+pmG.revenue,tP=spG.profit+pmG.profit,tC=spG.cost+pmG.cost;
+    g('summary').innerHTML=
+      '<div class="sc shiopan"><div class="sl">Shiopan — กำไร</div><div class="sv">'+fmt(spG.profit)+'</div><div class="ss">ขาย '+spG.sell+' ชิ้น · รายรับ '+fmt(spG.revenue)+'</div></div>'
+      +'<div class="sc purple"><div class="sl">มันม่วง — กำไร</div><div class="sv">'+fmt(pmG.profit)+'</div><div class="ss">ขาย '+pmG.sell+' ชิ้น · รายรับ '+fmt(pmG.revenue)+'</div></div>'
+      +'<div class="sc total"><div class="sl">รายรับรวม</div><div class="sv">'+fmt(tR)+'</div><div class="ss">กำไรสุทธิ '+fmt(tP)+'</div></div>'
+      +'<div class="sc cost"><div class="sl">ต้นทุนรวม</div><div class="sv">'+fmt(tC)+'</div><div class="ss">ครึ่งต้นทุน '+fmt(tC/2)+'</div></div>';
+  }
+
+  function renderHeader() {
+    var rev=0,pr=0;
+    for(var i=0;i<entries.length;i++){if(entries[i].revenue!==null)rev+=entries[i].revenue;if(entries[i].profit!==null)pr+=entries[i].profit;}
+    g('hd-rev').textContent=fmt(rev); g('hd-profit').textContent=fmt(pr);
+  }
+
+  // ── BIND ──
+  g('btn-add').onclick=openAdd;
+  g('btn-cancel-add').onclick=closeAdd;
+  g('btn-save-add').onclick=saveAdd;
+  g('btn-cancel-edit').onclick=closeEdit;
+  g('btn-save-edit').onclick=saveEdit;
+  g('btn-refresh').onclick=loadData;
+  g('btn-reset').onclick=function(){g('f-from').value='';g('f-to').value='';g('f-type').value='';g('f-prod').value='';render();};
+  g('f-from').onchange=g('f-to').onchange=g('f-type').onchange=g('f-prod').onchange=render;
+  g('a-type').onchange=function(){toggleSell('a-');};
+  g('a-cost').oninput=g('a-qty').oninput=g('a-sell').oninput=function(){updatePreview('a-');};
+  g('e-type').onchange=function(){toggleSell('e-');};
+  g('e-cost').oninput=g('e-qty').oninput=g('e-sell').oninput=function(){updatePreview('e-');};
+  g('edit-overlay').onclick=function(ev){if(ev.target===this)closeEdit();};
+
+  // ── INIT ──
+  updateURLBar();
+  if (API_URL) loadData();
+  else render();
+
+}());
+</script>
+</body>
+</html>
